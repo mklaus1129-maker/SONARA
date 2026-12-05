@@ -6,7 +6,10 @@
   <label>Обложка песни</label>
   <input type="file" id="coverInput" accept="image/*">
 </div>
-
+<div class="field">
+  <label>Аудиофайл песни MP3 или WAV</label>
+  <input type="file" id="audioInput" accept="audio/*">
+</div>
 <button class="btn" id="create">Создать трек</button><p class="hint">Первая версия интерфейса. Генерация настоящего аудио пока не подключена.</p><div class="notice" id="notice"></div></section><aside class="card"><h2>🎧 Моя библиотека</h2><div id="library"><div class="track"><div class="cover">♫</div><div><strong>Твои будущие треки</strong><small>Здесь будут появляться идеи</small></div></div></div><h2 style="margin-top:25px">✨ Следующий этап</h2><p class="muted">Подключим музыкальный движок, затем добавим сохранение проектов и скачивание готовых песен.</p></aside></div><div class="foot">SONARA © 2026 · Первая демо-версия</div></main><script>
 const STORAGE_KEY = 'sonara_tracks_v1';
 
@@ -20,6 +23,53 @@ const library = document.getElementById('library');
 const notice = document.getElementById('notice');
 
 let tracks = [];
+
+const audioInput = document.getElementById('audioInput');
+
+let dbPromise = new Promise((resolve, reject) => {
+  const request = indexedDB.open('SONARA_MEDIA', 1);
+
+  request.onupgradeneeded = () => {
+    request.result.createObjectStore('media');
+  };
+
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+
+async function saveMedia(id, cover, audio) {
+  const db = await dbPromise;
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('media', 'readwrite');
+    tx.objectStore('media').put({ cover, audio }, id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getMedia(id) {
+  const db = await dbPromise;
+
+  return new Promise((resolve, reject) => {
+    const request = db.transaction('media')
+      .objectStore('media').get(id);
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function deleteMedia(id) {
+  const db = await dbPromise;
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('media', 'readwrite');
+    tx.objectStore('media').delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
 
 try {
   tracks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
