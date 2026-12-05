@@ -222,7 +222,7 @@ library.append(item);
 });
 }
 
-document.getElementById('create').onclick = () => {
+document.getElementById('create').onclick = async () => {
   const track = {
     id: Date.now(),
     title: titleInput.value.trim() || 'Новый трек',
